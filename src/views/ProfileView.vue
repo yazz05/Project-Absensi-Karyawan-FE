@@ -1,0 +1,806 @@
+<template>
+  <div class="profile-page">
+    <div class="profile-content">
+      <!-- User Profile Card -->
+      <div class="user-profile-card">
+        <div class="profile-avatar">
+          <div class="avatar-circle">
+            <i class="fas fa-user user-icon"></i>
+            <div class="edit-badge">
+              <i class="fas fa-pencil-alt"></i>
+            </div>
+          </div>
+        </div>
+        <h3>{{ editableUser.full_name || 'kim iwan kebab' }}</h3>
+        <p class="user-role">{{ user?.role || 'gatau' }}</p>
+        <p class="user-id">id karyawan {{ editableUser.employee_id || 'Y476N3B' }}</p>
+      </div>
+
+      <!-- Forms Section -->
+      <div class="forms-section">
+        <div class="form-card">
+          <div class="form-header">
+            <h2>informasi pribadi</h2>
+            <button class="edit-btn" @click="toggleEdit">
+              <i class="fas fa-edit"></i>
+              {{ isEditing ? 'Batal' : 'Edit' }}
+            </button>
+          </div>
+          
+          <div class="form-grid">
+            <div class="form-group">
+              <label>nama lengkap</label>
+              <input 
+                type="text" 
+                v-model="editableUser.full_name"
+                :readonly="!isEditing"
+              >
+            </div>
+            <div class="form-group">
+              <label>ID karyawan (NIP)</label>
+              <input 
+                type="text" 
+                v-model="editableUser.employee_id"
+                :readonly="!isEditing"
+              >
+            </div>
+            <div class="form-group">
+              <label>alamat email</label>
+              <input 
+                type="email" 
+                v-model="editableUser.email"
+                :readonly="!isEditing"
+              >
+            </div>
+            <div class="form-group">
+              <label>nomor telepon</label>
+              <input 
+                type="tel" 
+                v-model="editableUser.no_tlp"
+                :readonly="!isEditing"
+              >
+            </div>
+            <div class="form-group">
+              <label>username</label>
+              <input 
+                type="text" 
+                v-model="editableUser.username"
+                :readonly="!isEditing"
+              >
+            </div>
+            <div class="form-group">
+              <label>tanggal gabung</label>
+              <input 
+                type="date" 
+                v-model="editableUser.join_date"
+                :readonly="!isEditing"
+              >
+            </div>
+          </div>
+          <button v-if="isEditing" @click="saveProfile" class="save-btn">
+            <i class="fas fa-save"></i>
+            simpan
+          </button>
+        </div>
+      </div>
+
+      <!-- Registered Devices -->
+      <div class="devices-card">
+        <h2>perangkat yang terdaftar</h2>
+        
+        <div class="device-list">
+          <div class="device-items">
+            <div v-for="device in displayDevices" :key="device.id" class="device-item">
+              <div class="device-icon">
+                <i :class="device.type === 'laptop' ? 'fas fa-laptop' : 'fas fa-mobile-alt'"></i>
+              </div>
+              <div class="device-info">
+                <h4>{{ device.device_name }}</h4>
+                <p>{{ device.status }}</p>
+              </div>
+              <button 
+                class="device-action" 
+                :class="{ active: device.is_active }"
+                @click="toggleDeviceStatus(device)"
+              >
+                {{ device.is_active ? 'aktif' : 'nonaktif' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Buka modal -->
+        <button @click="showDeviceModal = true" class="add-device-btn">
+          <i class="fas fa-plus"></i>
+          Tambahkan perangkat baru
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Pop Up -->
+    <div v-if="showDeviceModal" class="modal-overlay">
+      <div class="modal-content">
+        <h3>Tambah Perangkat Baru</h3>
+        <input type="text" v-model="newDeviceName" placeholder="Masukkan nama perangkat">
+        <div class="modal-actions">
+          <button class="btn-save" @click="confirmRegisterDevice">Simpan</button>
+          <button class="btn-cancel" @click="closeDeviceModal">Batal</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import api from "@/services/api";
+
+export default {
+  name: "ProfileView",
+  data() {
+    return {
+      user: null,
+      editableUser: {
+        full_name: '',
+        employee_id: '',
+        email: '',
+        no_tlp: '',
+        username: '',
+        join_date: ''
+      },
+      devices: [],
+      isEditing: false,
+      showDeviceModal: false,
+      newDeviceName: '',
+      defaultDevices: [
+        { id: 1, device_name: 'lenovo legion 9i', status: 'perangkat aktif', type: 'laptop', is_active: true },
+        { id: 2, device_name: 'pedr phone', status: 'perangkat aktif', type: 'phone', is_active: true }
+      ]
+    };
+  },
+  computed: {
+    displayDevices() {
+      return this.devices.length > 0 ? this.devices : this.defaultDevices;
+    }
+  },
+  methods: {
+    async fetchProfile() {
+      try {
+        const res = await api.get("/me");
+        this.user = res.data;
+        this.editableUser = { 
+          full_name: res.data.full_name,
+          employee_id: res.data.nip,
+          email: res.data.email,
+          no_tlp: res.data.no_tlp,
+          username: res.data.username,
+          join_date: res.data.join_date
+        };
+      } catch (err) {
+        console.error("Gagal ambil profil:", err);
+        this.setDefaultUserData();
+      }
+    },
+    setDefaultUserData() {
+      this.editableUser = {
+        full_name: 'kim iwan kebab',
+        employee_id: 'Y476N3B',
+        email: 'kebabenaktingit@gmail.com',
+        no_tlp: '444499911111',
+        username: 'gatau',
+        join_date: '2002-03-15'
+      };
+      this.user = { ...this.editableUser };
+    },
+    async fetchDevices() {
+      try {
+        const res = await api.get("/devices");
+        this.devices = res.data.map(d => ({
+          id: d.id,
+          device_id: d.device_id,
+          device_name: d.label,
+          type: d.label.toLowerCase().includes("phone") ? "phone" : "laptop",
+          is_active: d.is_active,
+          status: d.is_active ? 'perangkat aktif' : 'perangkat nonaktif'
+        }));
+      } catch {
+        this.devices = [];
+      }
+    },
+    toggleEdit() {
+      this.isEditing = !this.isEditing;
+      if (!this.isEditing) this.fetchProfile();
+    },
+    async saveProfile() {
+      try {
+        await api.put("/profile", this.editableUser);
+        this.user = { ...this.user, ...this.editableUser };
+        this.isEditing = false;
+        alert("Profil berhasil diupdate!");
+      } catch {
+        alert("Gagal update profil. Simulasi berhasil.");
+      }
+    },
+    async toggleDeviceStatus(device) {
+      try {
+        const newStatus = !device.is_active;
+        await api.put('/devices/${device.id}', { is_active: newStatus });
+        device.is_active = newStatus;
+        device.status = newStatus ? 'perangkat aktif' : 'perangkat nonaktif';
+      } catch {
+        device.is_active = !device.is_active;
+        device.status = device.is_active ? 'perangkat aktif' : 'perangkat nonaktif';
+      }
+    },
+    async confirmRegisterDevice() {
+      if (!this.newDeviceName) {
+        alert("Nama perangkat wajib diisi!");
+        return;
+      }
+      try {
+        const res = await api.post("/devices", {
+          label: this.newDeviceName
+        });
+
+        const newDevice = {
+          id: res.data.id,
+          device_id: res.data.device_id,
+          device_name: res.data.label,
+          type: this.newDeviceName.toLowerCase().includes("phone") ? "phone" : "laptop",
+          is_active: true,
+          status: "perangkat aktif"
+        };
+
+        this.devices.push(newDevice);
+        localStorage.setItem("device_id", res.data.device_id);
+
+        this.closeDeviceModal();
+        alert("Device berhasil didaftarkan ke server!");
+      } catch (err) {
+        console.error("Gagal daftar device:", err);
+        alert("Gagal daftar perangkat. Coba lagi.");
+      }
+    },
+    closeDeviceModal() {
+      this.showDeviceModal = false;
+      this.newDeviceName = '';
+    }
+  },
+  mounted() {
+    this.fetchProfile();
+    this.fetchDevices();
+  }
+};
+</script>
+
+<style scoped>
+/* --- semua style tetap sama, nggak aku hapus biar full --- */
+.profile-page {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.profile-content {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 30px;
+}
+
+/* User Profile Card */
+.user-profile-card {
+  background: linear-gradient(135deg, #AE75DA 0%, #9333ea 100%);
+  border-radius: 15px;
+  padding: 30px;
+  text-align: center;
+  color: white;
+  height: fit-content;
+}
+
+.profile-avatar {
+  margin-bottom: 20px;
+  position: relative;
+  display: inline-block;
+}
+
+.avatar-circle {
+  width: 80px;
+  height: 80px;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 0 auto;
+}
+
+.user-icon {
+  font-size: 30px;
+  color: #9333ea;
+}
+
+.edit-badge {
+  position: absolute;
+  bottom: -5px;
+  right: -5px;
+  background: #fbbf24;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: white;
+}
+
+.user-profile-card h3 {
+  font-size: 18px;
+  margin-bottom: 5px;
+  font-weight: 600;
+}
+
+.user-role {
+  opacity: 0.8;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.user-id {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* Forms Section */
+.forms-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-card {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.form-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.form-header h2 {
+  font-size: 16px;
+  color: #1f2937;
+  font-weight: 600;
+  margin: 0;
+}
+
+.edit-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: 1px solid #d1d5db;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #6b7280;
+  transition: all 0.3s ease;
+}
+
+.edit-btn:hover {
+  border-color: #9333ea;
+  color: #9333ea;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 5px;
+  text-transform: lowercase;
+}
+
+.form-group input {
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 14px;
+  background-color: #f9fafb;
+  transition: all 0.3s ease;
+}
+
+.form-group input.editable {
+  background-color: white;
+  border-color: #9333ea;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: #9333ea;
+  background-color: white;
+}
+
+.save-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ec4899;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  text-transform: lowercase;
+  transition: all 0.3s ease;
+}
+
+.save-btn:hover {
+  background: #db2777;
+}
+
+/* Security Section */
+.security-section {
+  margin-top: 10px;
+}
+
+.password-group {
+  margin-bottom: 25px;
+}
+
+.password-input-wrapper {
+  position: relative;
+}
+
+.password-input-wrapper input {
+  padding-right: 70px;
+  width: 100%;
+}
+
+.change-btn {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #9333ea;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.change-btn:hover {
+  background: #7c3aed;
+}
+
+.two-factor-auth h3 {
+  font-size: 14px;
+  margin-bottom: 8px;
+  color: #1f2937;
+  font-weight: 600;
+}
+
+.two-factor-auth p {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 15px;
+  line-height: 1.4;
+}
+
+.auth-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-inactive,
+.btn-active {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  opacity: 0.6;
+}
+
+.btn-inactive {
+  background: #f3f4f6;
+  color: #ef4444;
+}
+
+.btn-active {
+  background: #f3f4f6;
+  color: #10b981;
+}
+
+.btn-inactive.active {
+  background: #ef4444;
+  color: white;
+  opacity: 1;
+}
+
+.btn-active.active {
+  background: #10b981;
+  color: white;
+  opacity: 1;
+}
+
+/* Devices Card */
+/* Devices Card */
+.devices-card {
+  grid-column: 1 / -1;
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.devices-card h2 {
+  font-size: 16px;
+  color: #1f2937;
+  margin-bottom: 20px;
+  font-weight: 600;
+}
+
+.device-item {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  transition: all 0.3s ease;
+}
+
+.device-item:hover {
+  border-color: #9333ea;
+  background-color: #faf9ff;
+}
+
+.device-icon {
+  width: 40px;
+  height: 40px;
+  background: #f3f4f6;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 15px;
+  color: #6b7280;
+}
+
+.device-info {
+  flex: 1;
+}
+
+.device-info h4 {
+  font-size: 14px;
+  color: #1f2937;
+  margin-bottom: 2px;
+  font-weight: 500;
+}
+
+.device-info p {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.device-action {
+  background: #6b7280;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.device-action.active {
+  background: #10b981;
+}
+
+.device-action:hover {
+  opacity: 0.8;
+}
+
+.add-device-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #9333ea;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 15px;
+  width: 100%;
+  transition: all 0.3s ease;
+}
+
+.add-device-btn:hover {
+  background: #7c3aed;
+}
+
+/* Modal Overlay - Fixed positioning backdrop */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px; /* Add padding for mobile */
+  box-sizing: border-box;
+}
+
+/* Modal Content - Centered dialog box */
+.modal-content {
+  background: white;
+  padding: 25px;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 400px; /* Responsive max-width */
+  min-width: 280px; /* Minimum width */
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* Modal Title */
+.modal-content h3 {
+  margin: 0 0 20px 0;
+  font-size: 18px;
+  color: #1f2937;
+  font-weight: 600;
+}
+
+/* Modal Input Field */
+.modal-content input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  margin-bottom: 25px;
+  font-size: 14px;
+  box-sizing: border-box;
+  transition: border-color 0.3s ease;
+}
+
+.modal-content input:focus {
+  outline: none;
+  border-color: #9333ea;
+  box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.1);
+}
+
+/* Modal Action Buttons */
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn-save,
+.btn-cancel {
+  flex: 1;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: none;
+  box-sizing: border-box;
+}
+
+.btn-save {
+  background: #ec4899;
+  color: white;
+}
+
+.btn-save:hover {
+  background: #db2777;
+  transform: translateY(-1px);
+}
+
+.btn-cancel {
+  background: #f3f4f6;
+  color: #6b7280;
+  border: 1px solid #d1d5db;
+}
+
+.btn-cancel:hover {
+  background: #e5e7eb;
+  transform: translateY(-1px);
+}
+
+/* Responsive Design */
+@media (max-width: 480px) {
+  .modal-overlay {
+    padding: 15px;
+  }
+  
+  .modal-content {
+    padding: 20px;
+    max-width: none; /* Use full width on mobile */
+    margin: 0 auto;
+  }
+  
+  .modal-content h3 {
+    font-size: 16px;
+    margin-bottom: 15px;
+  }
+  
+  .modal-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  
+  .btn-save,
+  .btn-cancel {
+    width: 100%;
+  }
+}
+
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .profile-content {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 320px) {
+  .modal-content {
+    min-width: 260px;
+    padding: 15px;
+  }
+}
+
+@media (max-width: 768px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .profile-page {
+    padding: 0 10px;
+  }
+  
+  .profile-content {
+    gap: 20px;
+  }
+  
+  .form-card {
+    padding: 20px;
+  }
+}
+</style>
