@@ -4,8 +4,8 @@
     <div class="main-content">
       <div class="content-header">
         <div class="header-left">
-          <h1 class="page-title">Manage Attendance</h1>
-          <p class="page-subtitle">Monitor and manage employee attendance records</p>
+          <h1 class="page-title">Kelola Kehadiran</h1>
+          <p class="page-subtitle">Memantau dan mengelola catatan kehadiran karyawan</p>
         </div>
       </div>
 
@@ -243,7 +243,7 @@ export default {
           }
         })
 
-        const response = await axios.get('http://192.168.1.14:5000/attendance', {
+        const response = await axios.get('http://192.168.18.3:5000/attendance', {
           params,
           headers: {
             'Authorization': `Bearer ${token}`
@@ -259,7 +259,7 @@ export default {
           checkOut: item.checkout,
           status: item.status,
           method: item.metode,
-          foto: 'https://via.placeholder.com/40' // Default photo
+          foto: item.avatar// Default photo
         }))
 
       } catch (error) {
@@ -336,7 +336,7 @@ export default {
           }
         })
 
-        const response = await axios.get('http://192.168.1.14:5000/attendance/export', {
+        const response = await axios.get('http://192.168.18.3:5000/attendance/export', {
           params,
           responseType: 'blob',
           headers: {

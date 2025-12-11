@@ -6,18 +6,16 @@
         <button @click="toggleSidebar" class="sidebar-toggle">
           <i class="fas fa-bars"></i>
         </button>
-        <h1 class="logo">NextSkill Admin</h1>
+        <div class="logo-container">
+          <img :src="logo" alt="NextSkill Logo" class="logo-image" />
+        </div>
       </div>
       <div class="header-right">
         <div class="user-menu">
-          <img
-            :src="currentUser.avatar || 'https://via.placeholder.com/35'"
-            :alt="currentUser.name"
-            class="user-avatar"
-          />
-          <span>{{ currentUser.name }}</span>
-          <button @click="logout" class="logout-btn">Logout</button>
-        </div>
+  <span>{{ currentUser.name }}</span>
+  <button @click="logout" class="logout-btn">Logout</button>
+</div>
+
       </div>
     </header>
 
@@ -36,31 +34,25 @@
             <li>
               <RouterLink to="/admin/karyawan" class="nav-item">
                 <i class="fas fa-users"></i>
-                <span>Kelola Kehadiran</span>
+                <span>Data Karyawan</span>
               </RouterLink>
             </li>
             <li>
-              <RouterLink to="/admin/kehadiran" class="nav-item">
+              <RouterLink to="/admin/persetujuan-cuti" class="nav-item">
                 <i class="fas fa-clock"></i>
-                <span>Kehadiran</span>
+                <span>Persetujuan Cuti</span>
               </RouterLink>
             </li>
             <li>
-              <RouterLink to="/admin/pengajuan" class="nav-item">
-                <i class="fas fa-file-alt"></i>
-                <span>Pengajuan</span>
+              <RouterLink to="/admin/kelola-karyawan" class="nav-item">
+                <i class="fas fa-user-cog"></i>
+                <span>Kelola Karyawan</span>
               </RouterLink>
             </li>
             <li>
-              <RouterLink to="/admin/laporan" class="nav-item">
-                <i class="fas fa-chart-bar"></i>
-                <span>Laporan</span>
-              </RouterLink>
-            </li>
-            <li>
-              <RouterLink to="/admin/settings" class="nav-item">
+              <RouterLink to="/admin/profile" class="nav-item">
                 <i class="fas fa-cog"></i>
-                <span>Pengaturan</span>
+                <span>Profile</span>
               </RouterLink>
             </li>
           </ul>
@@ -85,6 +77,9 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, RouterLink, RouterView } from 'vue-router'
+
+// ✅ IMPORT LOGO
+import logo from '@/assets/NextSkill.png'
 
 const router = useRouter()
 
@@ -142,6 +137,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* CSS tetap sama seperti sebelumnya */
 .admin-layout {
   min-height: 100vh;
   background-color: #f5f7fa;
@@ -150,8 +146,8 @@ onBeforeUnmount(() => {
 /* Header */
 .admin-header {
   height: 60px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: linear-gradient(135deg, #ffffff 0%, #ffffff 100%);
+  color: rgb(0, 0, 0);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -173,7 +169,7 @@ onBeforeUnmount(() => {
 .sidebar-toggle {
   background: none;
   border: none;
-  color: white;
+  color: rgb(0, 0, 0);
   font-size: 18px;
   cursor: pointer;
   padding: 5px;
@@ -185,10 +181,24 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.1);
 }
 
-.logo {
+/* Logo Container */
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-image {
+  height: 35px;
+  width: auto;
+  object-fit: contain;
+}
+
+.logo-text {
   font-size: 24px;
   font-weight: bold;
   margin: 0;
+  color: white;
 }
 
 .header-right {
@@ -211,9 +221,9 @@ onBeforeUnmount(() => {
 }
 
 .logout-btn {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 0, 0, 0.2);
   border: none;
-  color: white;
+  color: rgb(0, 0, 0);
   padding: 8px 15px;
   border-radius: 5px;
   cursor: pointer;
@@ -221,7 +231,7 @@ onBeforeUnmount(() => {
 }
 
 .logout-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.3);
 }
 
 /* Layout */
@@ -232,7 +242,7 @@ onBeforeUnmount(() => {
 
 .admin-sidebar {
   width: 250px;
-  background: white;
+  background: rgb(109, 52, 184);
   box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
   transition: all 0.3s ease;
   position: fixed;
@@ -257,7 +267,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   padding: 15px 20px;
-  color: #6c757d;
+  color: #ffffff;
   text-decoration: none;
   transition: all 0.3s ease;
   gap: 12px;
@@ -267,7 +277,7 @@ onBeforeUnmount(() => {
 .nav-item:hover,
 .nav-item.router-link-active {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  color: rgb(255, 196, 0);
   border-left: 3px solid #4facfe;
 }
 
@@ -317,12 +327,27 @@ onBeforeUnmount(() => {
     margin-left: 0;
   }
 
-  .logo {
+  .logo-text {
     font-size: 18px;
+  }
+
+  .logo-image {
+    height: 30px;
   }
 
   .user-menu span {
     display: none;
+  }
+}
+
+/* Untuk layar sangat kecil */
+@media (max-width: 480px) {
+  .logo-text {
+    display: none;
+  }
+  
+  .logo-container {
+    gap: 5px;
   }
 }
 </style>

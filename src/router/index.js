@@ -23,6 +23,9 @@ import PengajuanView from '../views/PengajuanView.vue'
 import AdminDashboardComponent from '../components/AdminDashboardComponent.vue'
 import AdminHome from '../views/admin/AdminHome.vue'
 import DataKaryawan from '../views/admin/DataKaryawan.vue'
+import PersetujuanCuti from '../views/admin/PersetujuanCuti.vue'
+import KelolaKaryawan from '../views/admin/KelolaKaryawan.vue' // ✅ TAMBAHKAN IMPORT
+import ProfileAdmin from '../views/admin/ProfileAdmin.vue'
 
 // ====================
 // HELPER LOGIN
@@ -86,7 +89,7 @@ const router = createRouter({
         { path: 'profile', name: 'karyawan-profile', component: ProfileView },
         { path: 'pengajuan', name: 'karyawan-pengajuan', component: PengajuanView },
       ],
-    }, // ✅ KOMA DITAMBAHKAN
+    }, 
 
     // ====================
     // ADMIN
@@ -98,6 +101,9 @@ const router = createRouter({
       children: [
         { path: '', name: 'admin-dashboard', component: AdminHome },
         { path: 'karyawan', name: 'admin-data-karyawan', component: DataKaryawan },
+        { path: 'persetujuan-cuti', name: 'admin-persetujuan-cuti', component: PersetujuanCuti },
+        { path: 'kelola-karyawan', name: 'admin-kelola-karyawan', component: KelolaKaryawan }, 
+        { path: 'profile', name: 'admin-profile', component: ProfileAdmin },
       ],
     },
 
@@ -156,7 +162,7 @@ router.beforeEach((to, from, next) => {
       ? to.meta.role.map(r => r.toLowerCase())
       : [to.meta.role.toLowerCase()]
 
-    // ✅ Perbaikan: Cek apakah role user termasuk dalam allowedRoles
+   // ✅ Perbaikan: Cek apakah role user termasuk dalam allowedRoles
     if (!allowedRoles.includes(role)) {
       const target = ['admin', 'hrd'].includes(role) ? '/admin' : '/karyawan'
       if (to.path !== target) {
@@ -174,7 +180,7 @@ router.beforeEach((to, from, next) => {
 // ====================
 // DEBUG NAVIGATION
 // ====================
-router.afterEach((to, from) => {
+router.afterEach((to) => { // ✅ HAPUS parameter yang tidak digunakan
   console.log('✅ Navigation completed:', to.fullPath)
   console.log('📄 Matched components:', to.matched.map(m => m.components))
 })

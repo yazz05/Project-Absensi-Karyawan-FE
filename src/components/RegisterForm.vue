@@ -24,28 +24,6 @@
       </small>
     </div>
 
-    <!-- Role -->
-    <div class="form-group">
-      <label class="label" for="role">Role</label>
-      <div class="input-wrapper">
-        <select
-          id="role"
-          class="input"
-          v-model="form.role"
-          :class="{ invalid: touched.role && !isRoleValid }"
-          @blur="touched.role = true"
-          required
-        >
-          <option disabled value="">-- Pilih Role --</option>
-          <option value="Pegawai">Pegawai</option>
-          <option value="Admin">Admin</option>
-        </select>
-      </div>
-      <small class="error" v-if="touched.role && !isRoleValid">
-        Role harus dipilih.
-      </small>
-    </div>
-
     <!-- Email -->
     <div class="form-group">
       <label class="label" for="email">Email</label>
@@ -130,7 +108,7 @@
           :aria-pressed="showPass"
           aria-label="Toggle password visibility"
           @click="showPass = !showPass"
-        >👁️</button>
+        ><i class="fa-regular fa-eye"></i></button>
       </div>
       <small class="error" v-if="touched.password && !isPasswordValid">
         Password minimal 6 karakter.
@@ -146,6 +124,20 @@
       Already have an account?
       <RouterLink to="/login">Login here</RouterLink>
     </p>
+
+    <!-- Success Popup -->
+    <div v-if="showSuccessPopup" class="popup-overlay">
+      <div class="popup-content">
+        <div class="popup-icon">✓</div>
+        <h3 class="popup-title">Register Berhasil!</h3>
+        <p class="popup-message">Ini adalah NIP anda untuk Login:</p>
+        <div class="nip-display">
+          {{ userNIP }}
+        </div>
+        <p class="popup-note">Simpan NIP ini dengan aman!</p>
+        <button class="popup-btn" @click="closePopup">OK</button>
+      </div>
+    </div>
   </form>
 </template>
 
@@ -157,7 +149,6 @@ const emit = defineEmits(['registerSuccess'])
 
 const form = reactive({
   full_name: '',   // ✅ sesuaikan dengan backend
-  role: '',
   email: '',
   username: '',
   no_tlp: '',
@@ -165,7 +156,6 @@ const form = reactive({
 })
 const touched = reactive({
   full_name: false,
-  role: false,
   email: false,
   username: false,
   no_tlp: false,
@@ -173,10 +163,11 @@ const touched = reactive({
 })
 const showPass = ref(false)
 const loading = ref(false)
+const showSuccessPopup = ref(false)
+const userNIP = ref('')
 
 /* Validations */
 const isFullNameValid = computed(() => form.full_name.trim() !== '')
-const isRoleValid = computed(() => !!form.role)
 const isEmailValid = computed(() => /\S+@\S+\.\S+/.test(form.email))
 const isUsernameValid = computed(() => form.username.length >= 3)
 const isPhoneValid = computed(() => /^\d{10,15}$/.test(form.no_tlp))
@@ -184,32 +175,55 @@ const isPasswordValid = computed(() => form.password.length >= 6)
 
 const formValid = computed(() =>
   isFullNameValid.value &&
-  isRoleValid.value &&
   isEmailValid.value &&
   isUsernameValid.value &&
   isPhoneValid.value &&
   isPasswordValid.value
 )
 
+/* Popup Functions */
+const showSuccess = (nip) => {
+  userNIP.value = nip
+  showSuccessPopup.value = true
+}
+
+const closePopup = () => {
+  showSuccessPopup.value = false
+  // Reset form setelah popup ditutup
+  form.full_name = ''
+  form.email = ''
+  form.username = ''
+  form.no_tlp = ''
+  form.password = ''
+  Object.keys(touched).forEach(k => touched[k] = false)
+  
+  // Kirim event ke parent
+  emit('registerSuccess')
+}
+
 /* Submit */
 const handleRegister = async () => {
-  touched.full_name = touched.role = touched.email = touched.username = touched.no_tlp = touched.password = true
+  touched.full_name = touched.email = touched.username = touched.no_tlp = touched.password = true
   if (!formValid.value) return
 
   loading.value = true
   try {
-    await axios.post('http://192.168.1.14:5000/auth/register', {
-      full_name: form.full_name,   // ✅ perbaikan
-      role: form.role,
+    const res = await axios.post('http://192.168.18.3:5000/auth/register', {
+      full_name: form.full_name,
       email: form.email,
       username: form.username,
       no_tlp: form.no_tlp,
       password: form.password
     })
-    // reset form
-    form.full_name = form.role = form.email = form.username = form.no_tlp = form.password = ''
-    Object.keys(touched).forEach(k => touched[k] = false)
-    emit('registerSuccess')
+
+    // ✅ Tampilkan popup dengan NIP
+    if (res.data.user && res.data.user.nip) {
+      showSuccess(res.data.user.nip)
+    } else {
+      // Fallback jika struktur response berbeda
+      showSuccess(res.data.msg.split('adalah ')[1] || 'N/A')
+    }
+
   } catch (e) {
     console.error(e)
     alert(e?.response?.data?.msg || 'Register gagal. Coba lagi.')
@@ -223,7 +237,7 @@ const handleRegister = async () => {
 /* konsistensi & fix overflow */
 *, *::before, *::after { box-sizing: border-box; }
 
-.form{ display:flex; flex-direction:column; gap:14px; width:100%; }
+.form{ display:flex; flex-direction:column; gap:14px; width:100%; position:relative; }
 .title{ margin:0; font-size:24px; line-height:1.2; }
 .subtitle{ margin:0 0 6px; color:#6b7280; font-size:14px; }
 
@@ -260,8 +274,131 @@ const handleRegister = async () => {
 .switch-form a{ color:#7c3aed; font-weight:600; text-decoration:none; }
 .switch-form a:hover{ text-decoration:underline; }
 
+/* Success Popup Styles */
+.popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.popup-content {
+  background: white;
+  padding: 30px;
+  border-radius: 16px;
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+  animation: popup-appear 0.3s ease-out;
+}
+
+@keyframes popup-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.popup-icon {
+  width: 60px;
+  height: 60px;
+  background: #10b981;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: bold;
+  margin: 0 auto 16px;
+}
+
+.popup-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 12px;
+}
+
+.popup-message {
+  color: #6b7280;
+  font-size: 16px;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.nip-display {
+  background: #f3f4f6;
+  border: 2px dashed #d1d5db;
+  padding: 16px;
+  border-radius: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111827;
+  margin: 16px 0;
+  letter-spacing: 1px;
+  font-family: 'Courier New', monospace;
+}
+
+.popup-note {
+  color: #ef4444;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+
+.popup-btn {
+  background: #7c3aed;
+  color: white;
+  border: none;
+  padding: 12px 32px;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.popup-btn:hover {
+  background: #6d28d9;
+  transform: translateY(-1px);
+}
+
 @media (max-width:420px){
   .title{ font-size:22px; }
   .input, .btn{ font-size:14px; }
+  
+  .popup-content {
+    padding: 24px 20px;
+    margin: 10px;
+  }
+  
+  .popup-icon {
+    width: 50px;
+    height: 50px;
+    font-size: 24px;
+  }
+  
+  .popup-title {
+    font-size: 20px;
+  }
+  
+  .nip-display {
+    font-size: 18px;
+    padding: 14px;
+  }
 }
 </style>

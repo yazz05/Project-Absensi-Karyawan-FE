@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="header-section">
       <h2 class="page-title">Pengajuan</h2>
-      <p class="page-description">Ajukan dan lacak permohonan cuti, surat sakit, dan izin Anda</p>
+      <p class="page-description">Ajukan dan lacak permohonan pengajuan Anda</p>
     </div>
 
     <!-- Tabs -->
@@ -29,11 +29,10 @@
       <form @submit.prevent="submitForm" class="request-form">
         <!-- Tipe Izin -->
         <div class="form-group">
-          <label for="permissionType">Tipe Izin</label>
+          <label for="permissionType">Tipe Pengajuan</label>
           <select v-model="form.permissionType" id="permissionType" class="form-select" required>
             <option value="">Pilih tipe</option>
             <option value="sakit">Surat Sakit</option>
-            <option value="cuti">Cuti</option>
             <option value="izin">Izin</option>
           </select>
         </div>
@@ -163,7 +162,7 @@
 </template>
 
 <script>
-import api from '@/services/api'
+import api from '@/services/api.js'
 
 export default {
   name: 'PengajuanView',

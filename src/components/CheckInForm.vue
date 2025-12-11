@@ -10,11 +10,25 @@
         <div class="form-row">
           <div class="form-group">
             <label><i class="fas fa-calendar"></i> Tanggal</label>
-            <input type="date" v-model="formData.tanggal" required />
+            <input 
+              type="date" 
+              v-model="formData.tanggal" 
+              required 
+              readonly
+              class="readonly-field"
+            />
+            <small class="readonly-note">Tanggal tidak dapat diubah</small>
           </div>
           <div class="form-group">
             <label><i class="fas fa-clock"></i> Jam</label>
-            <input type="time" v-model="formData.jam" required />
+            <input 
+              type="time" 
+              v-model="formData.jam" 
+              required 
+              readonly
+              class="readonly-field"
+            />
+            <small class="readonly-note">Jam tidak dapat diubah</small>
           </div>
         </div>
 
@@ -78,10 +92,26 @@ const formData = ref({
   notes: ''
 })
 
+// Function untuk format tanggal ke YYYY-MM-DD
+function formatDate(date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+// Function untuk format jam ke HH:MM
+function formatTime(date) {
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${hours}:${minutes}`
+}
+
 onMounted(() => {
+  // Set tanggal dan jam saat ini secara otomatis
   const now = new Date()
-  formData.value.tanggal = now.toISOString().split('T')[0]
-  formData.value.jam = now.toLocaleTimeString('en-GB', {hour: '2-digit', minute:'2-digit'})
+  formData.value.tanggal = formatDate(now)
+  formData.value.jam = formatTime(now)
 })
 
 const handleFileUpload = (event) => {
@@ -120,7 +150,7 @@ const submitForm = async () => {
     const token = localStorage.getItem('access_token')
 
     const response = await axios.post(
-      "http://192.168.1.14:5000/attendance/manual",
+      "http://192.168.18.3:5000/attendance/manual",
       form,
       { headers: { Authorization: `Bearer ${token}` } }
     )
@@ -232,6 +262,26 @@ const submitForm = async () => {
   outline: none;
   border-color: #7c3aed;
   box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+}
+
+/* Style untuk field readonly */
+.readonly-field {
+  background-color: #f9fafb;
+  color: #6b7280;
+  cursor: not-allowed;
+  border-color: #e5e7eb;
+}
+
+.readonly-field:focus {
+  border-color: #e5e7eb;
+  box-shadow: none;
+}
+
+.readonly-note {
+  color: #6b7280;
+  font-size: 12px;
+  margin-top: 4px;
+  display: block;
 }
 
 .notes-group {

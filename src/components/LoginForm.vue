@@ -40,7 +40,7 @@
           required
         />
         <button type="button" class="toggle-visibility" @click="showNip = !showNip">
-          👁️
+          <i class="fa-regular fa-eye"></i>
         </button>
       </div>
       <small class="error" v-if="touched.nip && !isNipValid">
@@ -64,7 +64,7 @@
           required
         />
         <button type="button" class="toggle-visibility" @click="showPassword = !showPassword">
-          👁️
+          <i class="fa-regular fa-eye"></i>
         </button>
       </div>
       <small class="error" v-if="touched.password && !isPasswordValid">
@@ -132,7 +132,7 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
-    const res = await axios.post('http://192.168.1.14:5000/auth/login', loginData)
+    const res = await axios.post('http://192.168.18.3:5000/auth/login', loginData)
 
     if (res.status === 200) {
       const token = res.data?.access_token
@@ -169,73 +169,215 @@ const handleLogin = async () => {
 </script>
 
 <style scoped>
-/* FIX overflow/offside */
+/* ---------- RESET & BASE ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 
-/* Layout dasar */
-.form { display: flex; flex-direction: column; gap: 14px; width: 100%; }
-.title { margin: 0; font-size: 24px; line-height: 1.2; }
-.subtitle { margin: 0 0 6px; color: #6b7280; font-size: 14px; }
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
 
-/* Field */
-.form-group { display: flex; flex-direction: column; gap: 6px; }
-.label { font-weight: 600; color: #111827; font-size: 14px; }
+.title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  text-align: center;
+}
 
-.input-wrapper { position: relative; display: flex; align-items: center; width: 100%; }
+.subtitle {
+  margin: 0 0 10px;
+  color: #6b7280;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* ---------- FORM GROUP ---------- */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  font-weight: 600;
+  color: #111827;
+  font-size: 14px;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
 .input {
   display: block;
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 15px;
   background: #fff;
   outline: none;
-  transition: border-color .15s, box-shadow .15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
-.input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,.15); }
-.input.invalid { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,.15); }
-.input-wrapper .input { padding-right: 40px; }
 
+.input:focus {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+}
+
+.input.invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+.input-wrapper .input {
+  padding-right: 42px;
+}
+
+/* ---------- TOGGLE VISIBILITY BUTTON ---------- */
 .toggle-visibility {
-  position: absolute; right: 8px;
-  background: transparent; border: 0; cursor: pointer;
-  width: 28px; height: 28px; display: grid; place-items: center;
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
   color: #6b7280;
+  font-size: 18px;
 }
-.toggle-visibility:hover { color: #374151; }
 
-/* Checkbox */
-.checkbox-row { display: flex; align-items: center; }
-.checkbox { display: inline-flex; align-items: center; gap: 8px; color: #374151; font-size: 14px; }
-.checkbox input { width: 16px; height: 16px; }
+.toggle-visibility:hover {
+  color: #374151;
+}
 
-/* Error text */
-.error { color: #ef4444; font-size: 12px; line-height: 1.2; }
+/* ---------- CHECKBOX ---------- */
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
 
-/* Button */
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #374151;
+  font-size: 14px;
+}
+
+.checkbox input {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- ERROR TEXT ---------- */
+.error {
+  color: #ef4444;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+/* ---------- BUTTON ---------- */
 .btn {
   width: 100%;
-  padding: 11px 12px;
+  padding: 12px 14px;
   background: #7c3aed;
   color: #fff;
   border: 0;
   border-radius: 8px;
   font-weight: 600;
+  font-size: 15px;
   cursor: pointer;
-  transition: filter .15s, opacity .15s;
+  transition: all 0.2s ease;
 }
-.btn:hover { filter: brightness(1.05); }
-.btn:disabled { opacity: .6; cursor: not-allowed; }
 
-/* Footer link */
-.switch-form { text-align: center; margin-top: 4px; font-size: 14px; color: #6b7280; }
-.switch-form a { color: #7c3aed; text-decoration: none; font-weight: 600; }
-.switch-form a:hover { text-decoration: underline; }
+.btn:hover {
+  filter: brightness(1.08);
+}
 
-/* Responsif kecil */
-@media (max-width: 420px) {
-  .title { font-size: 22px; }
-  .input, .btn { font-size: 14px; }
+.btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ---------- FOOTER LINK ---------- */
+.switch-form {
+  text-align: center;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.switch-form a {
+  color: #7c3aed;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.switch-form a:hover {
+  text-decoration: underline;
+}
+
+/* ---------- RESPONSIVE ---------- */
+
+/* Tablet */
+@media (max-width: 768px) {
+  .form {
+    gap: 14px;
+  }
+
+  .title {
+    font-size: 24px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+  }
+
+  .input, .btn {
+    font-size: 14px;
+    padding: 11px 12px;
+  }
+}
+
+/* HP kecil */
+@media (max-width: 480px) {
+  .form {
+    gap: 12px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+  }
+
+  .input, .btn {
+    font-size: 13px;
+    padding: 10px 11px;
+  }
+
+  .checkbox-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .toggle-visibility {
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
 }
 </style>

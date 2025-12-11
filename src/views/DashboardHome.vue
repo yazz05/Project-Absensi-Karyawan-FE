@@ -125,15 +125,21 @@ async function fetchDashboard() {
   try {
     // status hari ini
     const today = await getTodayAttendance()
-    statusTitle.value = today.absen ? 'Hadir' : 'Belum Hadir'
-    checkInTime.value = today.data?.checkin_at || null
 
-    // dashboard lainnya
+    statusTitle.value = today?.absen ? 'Hadir' : 'Belum Hadir'
+    checkInTime.value = today?.data?.checkin_at || null
+
+    // data dashboard lengkap
     const data = await getDashboardData()
+
     todayHours.value  = data?.timeCard?.todayHours || '-'
+    // gunakan checkin dari timeCard jika lebih akurat
+    checkInTime.value = data?.timeCard?.checkIn || checkInTime.value
+
     upcomingEvents.value   = data?.upcomingEvents || []
     pendingRequests.value  = data?.pendingRequests || []
     attendanceHistory.value = data?.attendanceHistory || []
+
   } catch (e) {
     console.error(e)
   } finally {

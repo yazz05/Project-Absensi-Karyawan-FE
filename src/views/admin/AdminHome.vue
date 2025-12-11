@@ -1,16 +1,15 @@
 <template>
   <div class="admin-dashboard">
+    <!-- Header -->
     <div class="dashboard-header">
       <h2>Dashboard Overview</h2>
       <p>Selamat datang! Hari ini produktif.</p>
     </div>
 
     <!-- Stats Cards -->
-    <div class="stats-grid">
+    <div v-if="!loading" class="stats-grid">
       <div class="stat-card green">
-        <div class="stat-icon">
-          <i class="fas fa-users"></i>
-        </div>
+        <div class="stat-icon"><i class="fas fa-users"></i></div>
         <div class="stat-content">
           <h3>{{ totalKaryawan }}</h3>
           <p>Total Karyawan</p>
@@ -18,9 +17,7 @@
       </div>
 
       <div class="stat-card blue">
-        <div class="stat-icon">
-          <i class="fas fa-user-check"></i>
-        </div>
+        <div class="stat-icon"><i class="fas fa-user-check"></i></div>
         <div class="stat-content">
           <h3>{{ hadirHariIni }}</h3>
           <p>Hadir Hari Ini</p>
@@ -28,9 +25,7 @@
       </div>
 
       <div class="stat-card orange">
-        <div class="stat-icon">
-          <i class="fas fa-file-alt"></i>
-        </div>
+        <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
         <div class="stat-content">
           <h3>{{ pengajuanMenunggu }}</h3>
           <p>Pengajuan Menunggu</p>
@@ -38,9 +33,7 @@
       </div>
 
       <div class="stat-card purple">
-        <div class="stat-icon">
-          <i class="fas fa-clock"></i>
-        </div>
+        <div class="stat-icon"><i class="fas fa-clock"></i></div>
         <div class="stat-content">
           <h3>{{ jamKerjaRataRata }}</h3>
           <p>Jam Kerja Rata-rata</p>
@@ -48,20 +41,24 @@
       </div>
     </div>
 
-    <!-- Chart Section -->
+    <div v-else class="loading-state">
+      <i class="fas fa-spinner fa-spin"></i> Memuat data...
+    </div>
+
+    <!-- Chart -->
     <div class="chart-section">
       <div class="chart-card">
         <div class="chart-header">
           <h3>Grafik Kehadiran</h3>
           <div class="chart-controls">
             <select v-model="chartPeriod" @change="updateChart">
-              <option value="minggini">Minggu Ini</option>
-              <option value="bulanlalu">Bulan Lalu</option>
+              <option value="minggu-ini">Minggu Ini</option>
+              <option value="bulan-lalu">Bulan Lalu</option>
             </select>
           </div>
         </div>
         <div class="chart-container">
-          <canvas id="attendanceChart" width="800" height="400"></canvas>
+          <canvas id="attendanceChart"></canvas>
         </div>
       </div>
     </div>
@@ -73,10 +70,11 @@
           <h3>Menunggu Persetujuan</h3>
           <span class="pending-count">{{ recentActivities.length }} menunggu</span>
         </div>
-        <div class="activity-list">
+
+        <div v-if="recentActivities.length > 0" class="activity-list">
           <div v-for="activity in recentActivities" :key="activity.id" class="activity-item">
             <div class="activity-avatar">
-              <img :src="activity.avatar" :alt="activity.name">
+              <img :src="activity.avatar" :alt="activity.name" />
             </div>
             <div class="activity-content">
               <p class="activity-name">{{ activity.name }}</p>
@@ -90,12 +88,97 @@
           </div>
         </div>
 
-        <!-- Empty state -->
-        <div v-if="recentActivities.length === 0" class="empty-state">
-          <div class="empty-icon">
-            <i class="fas fa-check-circle"></i>
-          </div>
+        <div v-else class="empty-state">
+          <div class="empty-icon"><i class="fas fa-check-circle"></i></div>
           <p>Semua pengajuan telah diproses!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upcoming Events -->
+    <div class="events-section">
+      <div class="events-card">
+        <div class="events-header">
+          <h3>Event yang Akan Datang</h3>
+          <button @click="showAddEventModal = true" class="btn-add-event">
+            <i class="fas fa-plus"></i> Tambah Event
+          </button>
+        </div>
+
+        <div v-if="upcomingEvents.length > 0" class="events-list">
+          <div v-for="event in sortedUpcomingEvents" :key="event.id" class="event-item">
+            <div class="event-date">
+              <div class="event-day">{{ formatDay(event.date) }}</div>
+              <div class="event-month">{{ formatMonth(event.date) }}</div>
+            </div>
+            <div class="event-content">
+              <p class="event-title">{{ event.title }}</p>
+              <span class="event-time">{{ formatTime(event.date) }}</span>
+            </div>
+            <button @click="deleteEvent(event.id)" class="btn-delete-event" title="Hapus Event">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+
+        <div v-else class="empty-state">
+          <div class="empty-icon"><i class="fas fa-calendar-plus"></i></div>
+          <p>Belum ada event yang dijadwalkan</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Event Modal -->
+    <div v-if="showAddEventModal" class="modal-overlay" @click="showAddEventModal = false">
+      <div class="modal-content" @click.stop>
+        <div class="modal-header">
+          <h3>Tambah Event Baru</h3>
+          <button @click="showAddEventModal = false" class="btn-close">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <form @submit.prevent="addNewEvent">
+            <div class="form-group">
+              <label for="eventTitle">Nama Event</label>
+              <input
+                type="text"
+                id="eventTitle"
+                v-model="newEvent.title"
+                placeholder="Masukkan nama event"
+                required
+                class="form-input"
+              />
+            </div>
+            <div class="form-group">
+              <label for="eventDate">Tanggal Event</label>
+              <input
+                type="date"
+                id="eventDate"
+                v-model="newEvent.date"
+                required
+                class="form-input"
+              />
+            </div>
+            <div class="form-group">
+              <label for="eventTime">Waktu Event</label>
+              <input
+                type="time"
+                id="eventTime"
+                v-model="newEvent.time"
+                required
+                class="form-input"
+              />
+            </div>
+            <div class="modal-actions">
+              <button type="button" @click="showAddEventModal = false" class="btn-cancel">
+                Batal
+              </button>
+              <button type="submit" class="btn-save">
+                Simpan Event
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
@@ -103,222 +186,334 @@
 </template>
 
 <script>
-import axios from 'axios'
+import api from "@/services/api.js";
+import { Chart } from "chart.js/auto";
 
 export default {
-  name: 'AdminHome',
+  name: "AdminHome",
   data() {
     return {
-      totalKaryawan: 1000,
-      hadirHariIni: 959,
-      pengajuanMenunggu: 5,
-      jamKerjaRataRata: '8.2h',
-      chartPeriod: 'minggini',
-      recentActivities: [
-        {
-          id: 1,
-          name: 'Jaeruddin',
-          action: 'Izin sakit • 5 hari',
-          time: 'Dikirim 2 jam yang lalu',
-          avatar: 'https://via.placeholder.com/40'
-        },
-        {
-          id: 2,
-          name: 'Jaeruddin',
-          action: 'Izin sakit • 5 hari', 
-          time: 'Dikirim 2 jam yang lalu',
-          avatar: 'https://via.placeholder.com/40'
-        }
-      ],
+      totalKaryawan: 0,
+      hadirHariIni: 0,
+      pengajuanMenunggu: 0,
+      jamKerjaRataRata: "0h",
+      chartPeriod: "minggu-ini",
+      recentActivities: [],
+      upcomingEvents: [],
       chart: null,
-      loading: false
+      loading: false,
+      showAddEventModal: false,
+      newEvent: {
+        title: "",
+        date: "",
+        time: ""
+      },
+      chartData: {
+        labels: [],
+        datasets: []
+      }
+    };
+  },
+  computed: {
+    sortedUpcomingEvents() {
+      return this.upcomingEvents.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
     }
   },
   async mounted() {
-    await this.loadDashboardData()
-    this.initChart()
+    await this.loadDashboardData();
+    this.loadUpcomingEvents();
+  },
+  beforeUnmount() {
+    this.destroyChart();
   },
   methods: {
     async loadDashboardData() {
-      this.loading = true
+      this.loading = true;
       try {
-        // Try to fetch real data from API
-        const token = localStorage.getItem('access_token')
-        const response = await axios.get('http://192.168.1.17:5000/admin/dashboard-stats', {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        })
+        const response = await api.get("/admin/dashboard-stats");
+        const data = response.data || {};
 
-        if (response.data) {
-          this.totalKaryawan = response.data.totalKaryawan || this.totalKaryawan
-          this.hadirHariIni = response.data.hadirHariIni || this.hadirHariIni
-          this.pengajuanMenunggu = response.data.pengajuanMenunggu || this.pengajuanMenunggu
-          this.jamKerjaRataRata = response.data.jamKerjaRataRata || this.jamKerjaRataRata
-          this.recentActivities = response.data.recentActivities || this.recentActivities
+        this.totalKaryawan = data.totalKaryawan || 0;
+        this.hadirHariIni = data.hadirHariIni || 0;
+        this.pengajuanMenunggu = data.pengajuanMenunggu || 0;
+        this.jamKerjaRataRata = data.jamKerjaRataRata || "0h";
+        this.recentActivities = data.recentActivities || [];
+
+        // Tunggu lebih lama untuk memastikan DOM siap
+        await new Promise(resolve => setTimeout(resolve, 300));
+        
+        if (data.chartData) {
+          this.initChartWithData(data.chartData.labels, data.chartData.data);
+        } else {
+          this.initChartWithMockData();
         }
       } catch (error) {
-        console.log('Using mock data - API not available:', error.message)
-        // Keep using mock data if API is not available
+        console.warn("Gagal memuat data dashboard:", error);
+        this.useMockData();
+        
+        await new Promise(resolve => setTimeout(resolve, 300));
+        this.initChartWithMockData();
       } finally {
-        this.loading = false
+        this.loading = false;
       }
     },
 
-    initChart() {
-      const canvas = document.getElementById('attendanceChart')
-      if (!canvas) return
-
-      const ctx = canvas.getContext('2d')
-
-      // Sample data matching the image
-      const data = [180, 165, 175, 160, 145, 90, 40]
-      const labels = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
-
-      this.drawChart(ctx, data, labels, canvas.width, canvas.height)
+    async loadUpcomingEvents() {
+      try {
+        const response = await api.get("/admin/events");
+        this.upcomingEvents = response.data || [];
+      } catch (error) {
+        console.error("Gagal memuat event:", error);
+      }
     },
 
-    drawChart(ctx, data, labels, width, height) {
-      const padding = 80
-      const chartWidth = width - padding * 2
-      const chartHeight = height - padding * 2
-      const maxValue = 200
+    saveEventsToLocalStorage() {
+      localStorage.setItem('upcomingEvents', JSON.stringify(this.upcomingEvents));
+    },
 
-      // Clear canvas
-      ctx.clearRect(0, 0, width, height)
+    useMockData() {
+      this.totalKaryawan = 150;
+      this.hadirHariIni = 120;
+      this.pengajuanMenunggu = 8;
+      this.jamKerjaRataRata = "7.5h";
+      this.recentActivities = [
+        {
+          id: 1,
+          name: "John Doe",
+          action: "Pengajuan cuti",
+          time: "2 jam lalu",
+          avatar: "/images/avatar1.jpg",
+        },
+        {
+          id: 2,
+          name: "Jane Smith",
+          action: "Pengajuan lembur",
+          time: "1 jam lalu",
+          avatar: "/images/avatar2.jpg",
+        },
+      ];
+    },
 
-      // Set font
-      ctx.font = '12px Arial'
-      ctx.fillStyle = '#666'
+    initChartWithData(labels, data) {
+      // Destroy chart sebelumnya dengan cara yang aman
+      this.safeDestroyChart();
+      
+      // Beri timeout untuk memastikan DOM benar-benar ready
+      setTimeout(() => {
+        try {
+          const canvas = document.getElementById("attendanceChart");
+          
+          if (!canvas) {
+            console.warn("Canvas element not found");
+            return;
+          }
 
-      // Draw grid lines and y-axis labels
-      ctx.strokeStyle = '#e0e0e0'
-      ctx.lineWidth = 1
+          // Cek apakah canvas sudah di-mount ke DOM
+          if (!canvas.isConnected) {
+            console.warn("Canvas is not connected to DOM");
+            return;
+          }
 
-      for (let i = 0; i <= 4; i++) {
-        const y = padding + (chartHeight / 4) * i
-        const value = Math.round(maxValue - (maxValue / 4) * i)
+          const ctx = canvas.getContext("2d");
+          
+          if (!ctx) {
+            console.warn("Could not get 2D context");
+            return;
+          }
 
-        // Grid line
-        ctx.beginPath()
-        ctx.moveTo(padding, y)
-        ctx.lineTo(width - padding, y)
-        ctx.stroke()
-
-        // Y-axis label
-        ctx.textAlign = 'right'
-        ctx.fillText(value.toString(), padding - 10, y + 4)
-      }
-
-      // Draw the line chart
-      ctx.strokeStyle = '#667eea'
-      ctx.lineWidth = 3
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-
-      ctx.beginPath()
-      data.forEach((value, index) => {
-        const x = padding + (chartWidth / (data.length - 1)) * index
-        const y = padding + chartHeight - (value / maxValue) * chartHeight
-
-        if (index === 0) {
-          ctx.moveTo(x, y)
-        } else {
-          ctx.lineTo(x, y)
+          // Buat chart dengan konfigurasi yang sangat sederhana
+          this.chart = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels: labels || ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
+              datasets: [
+                {
+                  label: "Kehadiran Harian",
+                  data: data || [120, 140, 160, 110, 100, 70, 50],
+                  borderColor: "#4F46E5",
+                  backgroundColor: "rgba(99,102,241,0.1)",
+                  fill: true,
+                  tension: 0.3,
+                  pointRadius: 4,
+                  pointBackgroundColor: "#4F46E5",
+                },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: {
+                duration: 0 // Nonaktifkan animasi sepenuhnya
+              },
+              plugins: {
+                tooltip: {
+                  enabled: true,
+                  mode: "index",
+                  intersect: false,
+                },
+                legend: {
+                  display: false, // Sederhanakan dengan hide legend
+                },
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    stepSize: 1
+                  },
+                },
+                x: {
+                  grid: {
+                    display: false
+                  }
+                }
+              },
+              // Minimal events
+              events: ['mousemove', 'mouseout'],
+              hover: {
+                mode: 'index',
+                intersect: false
+              }
+            }
+          });
+          
+          console.log("Chart created successfully");
+        } catch (error) {
+          console.error("Error creating chart:", error);
         }
-      })
-      ctx.stroke()
+      }, 100);
+    },
 
-      // Draw points
-      ctx.fillStyle = '#667eea'
-      data.forEach((value, index) => {
-        const x = padding + (chartWidth / (data.length - 1)) * index
-        const y = padding + chartHeight - (value / maxValue) * chartHeight
-
-        ctx.beginPath()
-        ctx.arc(x, y, 5, 0, Math.PI * 2)
-        ctx.fill()
-
-        // White center
-        ctx.fillStyle = 'white'
-        ctx.beginPath()
-        ctx.arc(x, y, 2, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.fillStyle = '#667eea'
-      })
-
-      // Draw x-axis labels
-      ctx.fillStyle = '#666'
-      ctx.textAlign = 'center'
-      labels.forEach((label, index) => {
-        const x = padding + (chartWidth / (data.length - 1)) * index
-        ctx.fillText(label, x, height - padding + 20)
-      })
-
-      // Add title
-      ctx.fillStyle = '#2c3e50'
-      ctx.font = 'bold 14px Arial'
-      ctx.textAlign = 'left'
-      ctx.fillText('Kehadiran', padding, 30)
+    initChartWithMockData() {
+      const labels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+      const data = this.chartPeriod === "minggu-ini" 
+        ? [180, 165, 175, 160, 145, 90, 40]
+        : [120, 140, 160, 110, 100, 70, 50];
+      
+      this.initChartWithData(labels, data);
     },
 
     updateChart() {
-      // Update chart based on selected period
-      this.initChart()
+      // Jika chart belum ada, buat baru
+      if (!this.chart) {
+        this.initChartWithMockData();
+        return;
+      }
+
+      const newData = this.chartPeriod === "minggu-ini" 
+        ? [180, 165, 175, 160, 145, 90, 40]
+        : [120, 140, 160, 110, 100, 70, 50];
+
+      // Update data dan refresh chart
+      this.chart.data.datasets[0].data = newData;
+      
+      try {
+        this.chart.update('none');
+      } catch (error) {
+        console.warn("Error updating chart, recreating...", error);
+        this.safeDestroyChart();
+        this.initChartWithMockData();
+      }
+    },
+
+    safeDestroyChart() {
+      if (this.chart) {
+        try {
+          // Hentikan semua animasi
+          if (typeof this.chart.stop === 'function') {
+            this.chart.stop();
+          }
+          
+          // Destroy chart
+          if (typeof this.chart.destroy === 'function') {
+            this.chart.destroy();
+          }
+        } catch (error) {
+          console.warn("Error during chart destruction:", error);
+        }
+        
+        // Selalu set ke null
+        this.chart = null;
+      }
+    },
+
+    destroyChart() {
+      this.safeDestroyChart();
     },
 
     async approveRequest(id) {
       try {
-        const token = localStorage.getItem('access_token')
-
-        // Try to call real API
-        await axios.post(`http://192.168.1.17:5000/admin/requests/${id}/approve`, {}, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        })
-
-        // Update UI
-        this.recentActivities = this.recentActivities.filter(activity => activity.id !== id)
-        this.pengajuanMenunggu = Math.max(0, this.pengajuanMenunggu - 1)
-
-        // Show success message if you have toast system
-        console.log('Pengajuan disetujui')
+        await api.post(`/admin/requests/${id}/approve`);
+        this.recentActivities = this.recentActivities.filter((a) => a.id !== id);
+        this.pengajuanMenunggu = Math.max(0, this.pengajuanMenunggu - 1);
       } catch (error) {
-        console.error('Error approving request:', error)
-
-        // Still update UI for demo purposes
-        this.recentActivities = this.recentActivities.filter(activity => activity.id !== id)
-        this.pengajuanMenunggu = Math.max(0, this.pengajuanMenunggu - 1)
+        console.error("Error approving request:", error);
       }
     },
 
     async rejectRequest(id) {
       try {
-        const token = localStorage.getItem('access_token')
-
-        // Try to call real API
-        await axios.post(`http://192.168.1.14:5000/admin/requests/${id}/reject`, {}, {
-          headers: {
-            'Authorization': `Bearer ${token}`
-          }
-        })
-
-        // Update UI
-        this.recentActivities = this.recentActivities.filter(activity => activity.id !== id)
-        this.pengajuanMenunggu = Math.max(0, this.pengajuanMenunggu - 1)
-
-        console.log('Pengajuan ditolak')
+        await api.post(`/admin/requests/${id}/reject`);
+        this.recentActivities = this.recentActivities.filter((a) => a.id !== id);
+        this.pengajuanMenunggu = Math.max(0, this.pengajuanMenunggu - 1);
       } catch (error) {
-        console.error('Error rejecting request:', error)
-
-        // Still update UI for demo purposes
-        this.recentActivities = this.recentActivities.filter(activity => activity.id !== id)
-        this.pengajuanMenunggu = Math.max(0, this.pengajuanMenunggu - 1)
+        console.error("Error rejecting request:", error);
       }
+    },
+
+    async addNewEvent() {
+      if (!this.newEvent.title || !this.newEvent.date || !this.newEvent.time) {
+        alert("Harap isi semua field!");
+        return;
+      }
+
+      try {
+        await api.post("/admin/events", {
+          title: this.newEvent.title,
+          date: this.newEvent.date,
+          time: this.newEvent.time
+        });
+
+        await this.loadUpcomingEvents(); // refresh data
+        this.newEvent = { title: "", date: "", time: "" };
+        this.showAddEventModal = false;
+      } catch (error) {
+        console.error("Gagal menambahkan event:", error);
+      }
+    },
+
+    async deleteEvent(eventId) {
+      if (!confirm("Apakah Anda yakin ingin menghapus event ini?")) return;
+
+      try {
+        await api.delete(`/admin/events/${eventId}`);
+        await this.loadUpcomingEvents(); // refresh data
+      } catch (error) {
+        console.error("Gagal menghapus event:", error);
+      }
+    },
+
+    formatDay(dateString) {
+      const date = new Date(dateString);
+      return date.getDate();
+    },
+
+    formatMonth(dateString) {
+      const date = new Date(dateString);
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return months[date.getMonth()];
+    },
+
+    formatTime(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleTimeString('id-ID', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false 
+      });
     }
   }
-}
+};
 </script>
 
 <style scoped>
@@ -357,7 +552,7 @@ export default {
   border-radius: 15px;
   display: flex;
   align-items: center;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s ease;
 }
 
@@ -407,32 +602,27 @@ export default {
 }
 
 .chart-section,
-.activities-section {
+.activities-section,
+.events-section {
   margin-bottom: 30px;
 }
 
 .chart-card,
-.activities-card {
+.activities-card,
+.events-card {
   background: white;
   border-radius: 15px;
   padding: 25px;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
 }
 
 .chart-header,
-.activities-header {
+.activities-header,
+.events-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
-}
-
-.chart-header h3,
-.activities-header h3 {
-  margin: 0;
-  color: #2c3e50;
-  font-size: 20px;
-  font-weight: 600;
 }
 
 .pending-count {
@@ -444,12 +634,22 @@ export default {
   font-weight: 600;
 }
 
-.chart-controls select {
-  padding: 8px 12px;
-  border: 1px solid #ddd;
+.btn-add-event {
+  background: #4F46E5;
+  color: white;
+  border: none;
+  padding: 8px 16px;
   border-radius: 8px;
-  background: white;
   font-size: 14px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-add-event:hover {
+  background: #4338CA;
 }
 
 .chart-container {
@@ -459,29 +659,23 @@ export default {
   justify-content: center;
 }
 
-#attendanceChart {
-  max-width: 100%;
-  height: auto;
-}
-
-.activity-list {
+.activity-list,
+.events-list {
   max-height: 400px;
   overflow-y: auto;
 }
 
-.activity-item {
+.activity-item,
+.event-item {
   display: flex;
   align-items: center;
   padding: 15px 0;
   border-bottom: 1px solid #eee;
 }
 
-.activity-item:last-child {
+.activity-item:last-child,
+.event-item:last-child {
   border-bottom: none;
-}
-
-.activity-avatar {
-  margin-right: 15px;
 }
 
 .activity-avatar img {
@@ -493,24 +687,24 @@ export default {
 
 .activity-content {
   flex: 1;
+  margin-left: 15px;
 }
 
 .activity-name {
-  margin: 0 0 5px 0;
   font-weight: 600;
+  margin: 0;
   color: #2c3e50;
-  font-size: 16px;
 }
 
 .activity-action {
+  margin: 2px 0;
   color: #7f8c8d;
   font-size: 14px;
-  margin: 0 0 5px 0;
 }
 
 .activity-time {
-  color: #bdc3c7;
   font-size: 12px;
+  color: #95a5a6;
 }
 
 .activity-actions {
@@ -548,6 +742,176 @@ export default {
   background: #c0392b;
 }
 
+/* Event Styles */
+.event-date {
+  background: #4F46E5;
+  color: white;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  min-width: 60px;
+  margin-right: 15px;
+}
+
+.event-day {
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1;
+}
+
+.event-month {
+  font-size: 12px;
+  opacity: 0.9;
+}
+
+.event-content {
+  flex: 1;
+}
+
+.event-title {
+  font-weight: 600;
+  margin: 0 0 5px 0;
+  color: #2c3e50;
+}
+
+.event-time {
+  font-size: 12px;
+  color: #7f8c8d;
+  background: #f8f9fa;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.btn-delete-event {
+  background: none;
+  border: none;
+  color: #e74c3c;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 6px;
+  transition: background 0.3s ease;
+}
+
+.btn-delete-event:hover {
+  background: #ffeaea;
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 15px;
+  padding: 0;
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 25px 0;
+  margin-bottom: 20px;
+}
+
+.modal-header h3 {
+  margin: 0;
+  color: #2c3e50;
+}
+
+.btn-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  color: #7f8c8d;
+  cursor: pointer;
+  padding: 5px;
+}
+
+.btn-close:hover {
+  color: #2c3e50;
+}
+
+.modal-body {
+  padding: 0 25px 25px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #2c3e50;
+}
+
+.form-input {
+  width: 100%;
+  padding: 12px;
+  border: 2px solid #e9ecef;
+  border-radius: 8px;
+  font-size: 14px;
+  transition: border-color 0.3s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #4F46E5;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 25px;
+}
+
+.btn-cancel {
+  background: #95a5a6;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.btn-cancel:hover {
+  background: #7f8c8d;
+}
+
+.btn-save {
+  background: #4F46E5;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.btn-save:hover {
+  background: #4338CA;
+}
+
 .empty-state {
   text-align: center;
   padding: 40px 20px;
@@ -560,46 +924,49 @@ export default {
   margin-bottom: 15px;
 }
 
-.empty-state p {
-  font-size: 16px;
-  margin: 0;
+.empty-icon.fa-calendar-plus {
+  color: #4F46E5;
 }
 
-/* Responsive */
+.loading-state {
+  text-align: center;
+  font-size: 18px;
+  color: #666;
+  padding: 50px;
+}
+
+/* Responsive adjustments */
 @media (max-width: 768px) {
   .stats-grid {
     grid-template-columns: 1fr;
-    gap: 15px;
   }
-
-  .stat-card {
-    padding: 20px;
-  }
-
+  
   .chart-header,
-  .activities-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-  }
-
-  .activity-item {
+  .activities-header,
+  .events-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
   }
-
+  
+  .activity-item,
+  .event-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  
   .activity-actions {
-    width: 100%;
-    justify-content: flex-end;
+    align-self: flex-end;
   }
-
-  .chart-container {
-    height: 300px;
+  
+  .modal-content {
+    width: 95%;
+    margin: 20px;
   }
-
-  .admin-dashboard {
-    padding: 0 10px;
+  
+  .modal-actions {
+    flex-direction: column;
   }
 }
 </style>
